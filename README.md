@@ -18,6 +18,114 @@ Built with Python 3.10+, Jira REST API v3, OpenAI (GPT-4o-mini) / Anthropic Clau
 
 ---
 
+## 🔄 How It Works
+
+```mermaid
+flowchart TD
+    Start([Run jira_agent.py]) --> LoadConfig[Load Configuration<br/>from .env file]
+    LoadConfig --> Validate{Validate<br/>Credentials}
+    Validate -->|Missing| Error1[❌ Exit with Error]
+    Validate -->|Valid| InitJira[Initialize Jira Client]
+
+    InitJira --> FetchCreated[📥 Fetch Created Issues<br/>Last N days]
+    FetchCreated --> FetchUpdated[📥 Fetch Updated Issues<br/>Last N days]
+    FetchUpdated --> FetchSprint[📥 Fetch Active Sprint<br/>Get sprint details]
+
+    FetchSprint --> HasSprint{Active<br/>Sprint?}
+    HasSprint -->|No| NoSprintData[No Sprint Analysis]
+    HasSprint -->|Yes| FetchSprintIssues[📥 Fetch Sprint Issues]
+
+    FetchSprintIssues --> AnalyzeSprint[🔍 Analyze Sprint Risks<br/>Calculate days remaining]
+    AnalyzeSprint --> ClassifyRisk[Classify Each Issue]
+
+    ClassifyRisk --> CheckTodo{Status =<br/>To Do?}
+    CheckTodo -->|Yes| TodoDays{Days<br/>Remaining}
+    CheckTodo -->|No| CheckProgress{Status =<br/>In Progress?}
+
+    TodoDays -->|≤3 days| HighRisk1[🔴 High Risk]
+    TodoDays -->|≤5 days| MediumRisk1[🟡 Medium Risk]
+    TodoDays -->|>5 days| OnTrack1[🟢 On Track]
+
+    CheckProgress -->|Yes| ProgressDays{Days<br/>Remaining}
+    CheckProgress -->|No| CheckDone{Status =<br/>Done?}
+
+    ProgressDays -->|≤2 days| HighRisk2[🔴 High Risk]
+    ProgressDays -->|≤3 days| MediumRisk2[🟡 Medium Risk]
+    ProgressDays -->|>3 days| OnTrack2[🟢 On Track]
+
+    CheckDone -->|Yes| Completed[✅ Completed]
+    CheckDone -->|No| OnTrack3[🟢 On Track]
+
+    HighRisk1 --> CollectRisks[Collect All Risk Data]
+    MediumRisk1 --> CollectRisks
+    OnTrack1 --> CollectRisks
+    HighRisk2 --> CollectRisks
+    MediumRisk2 --> CollectRisks
+    OnTrack2 --> CollectRisks
+    OnTrack3 --> CollectRisks
+    Completed --> CollectRisks
+    NoSprintData --> CollectRisks
+
+    CollectRisks --> NoAI{--no-ai<br/>flag?}
+    NoAI -->|Yes| OutputRaw[📄 Output Raw JSON]
+    NoAI -->|No| ChooseAI{AI<br/>Provider}
+
+    ChooseAI -->|OpenAI| CallOpenAI[🤖 Call GPT-4o-mini<br/>Generate summary]
+    ChooseAI -->|Anthropic| CallClaude[🤖 Call Claude Sonnet<br/>Generate summary]
+
+    CallOpenAI --> FormatDigest[📝 Format Digest<br/>Markdown with sections]
+    CallClaude --> FormatDigest
+
+    FormatDigest --> BuildSubject[📬 Build Email Subject<br/>Include stats & risk count]
+
+    BuildSubject --> CheckOutput{Output<br/>Mode}
+    CheckOutput -->|console| PrintConsole[🖥️ Print to Console]
+    CheckOutput -->|email| CheckDryRun{--dry-run<br/>flag?}
+    CheckOutput -->|all| PrintConsole2[🖥️ Print to Console]
+
+    CheckDryRun -->|Yes| PrintEmail[🖥️ Print Email Preview]
+    CheckDryRun -->|No| SendEmail[📧 Send via Gmail SMTP]
+
+    PrintConsole2 --> CheckDryRun
+
+    SendEmail --> Success{Email<br/>Sent?}
+    Success -->|Yes| Done[✅ Done]
+    Success -->|No| Error2[❌ Exit with Error]
+
+    PrintConsole --> Done
+    PrintEmail --> Done
+    OutputRaw --> Done
+
+    style Start fill:#e1f5e1
+    style Done fill:#e1f5e1
+    style Error1 fill:#ffe1e1
+    style Error2 fill:#ffe1e1
+    style HighRisk1 fill:#ffcccc
+    style HighRisk2 fill:#ffcccc
+    style MediumRisk1 fill:#fff4cc
+    style MediumRisk2 fill:#fff4cc
+    style OnTrack1 fill:#ccffcc
+    style OnTrack2 fill:#ccffcc
+    style OnTrack3 fill:#ccffcc
+    style Completed fill:#ccffcc
+    style CallOpenAI fill:#e1f0ff
+    style CallClaude fill:#e1f0ff
+    style SendEmail fill:#ffe1f5
+```
+
+### Key Components
+
+| Component | Responsibility |
+|-----------|----------------|
+| **jira_agent.py** | Main orchestrator - handles CLI args, coordinates all modules |
+| **config.py** | Loads and validates .env configuration |
+| **jira_client.py** | Jira REST API v3 client - fetches issues, sprints, boards |
+| **sprint_analyzer.py** | Risk analysis engine - classifies issues based on days remaining |
+| **summarizer.py** | AI integration - calls OpenAI/Anthropic to generate digest |
+| **emailer.py** | Email delivery - sends formatted digest via Gmail SMTP |
+
+---
+
 ## 🚀 Quick Start
 
 ### 1. Install Dependencies
