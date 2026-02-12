@@ -1,0 +1,62 @@
+# Jira Daily Digest Agent - Cron Scheduling Examples
+#
+# Add these to your crontab with: crontab -e
+#
+# IMPORTANT: Update paths to match your installation location
+# Replace /path/to/jira-digest-agent with your actual directory
+
+# Run every weekday at 9:00 AM
+0 9 * * 1-5 cd /path/to/jira-digest-agent && /usr/bin/python3 jira_agent.py >> /tmp/jira-digest.log 2>&1
+
+# Alternative: Run Monday at 9 AM with 3-day lookback (covers weekend)
+# and Tuesday-Friday with 1-day lookback
+0 9 * * 1 cd /path/to/jira-digest-agent && /usr/bin/python3 jira_agent.py --days 3 >> /tmp/jira-digest.log 2>&1
+0 9 * * 2-5 cd /path/to/jira-digest-agent && /usr/bin/python3 jira_agent.py --days 1 >> /tmp/jira-digest.log 2>&1
+
+# Run every day at 9 AM (including weekends)
+0 9 * * * cd /path/to/jira-digest-agent && /usr/bin/python3 jira_agent.py >> /tmp/jira-digest.log 2>&1
+
+# Test run: every hour during business hours (9 AM - 5 PM) on weekdays
+0 9-17 * * 1-5 cd /path/to/jira-digest-agent && /usr/bin/python3 jira_agent.py >> /tmp/jira-digest.log 2>&1
+
+# ============================================================================
+# Setup Instructions:
+# ============================================================================
+#
+# 1. Find your Python path:
+#    which python3
+#
+# 2. Get your project path:
+#    cd /path/to/jira-agent && pwd
+#
+# 3. Edit crontab:
+#    crontab -e
+#
+# 4. Copy one of the examples above, replacing:
+#    - /usr/bin/python3 with your Python path
+#    - /path/to/jira-digest-agent with your project path
+#
+# 5. Save and exit
+#
+# 6. Verify it's scheduled:
+#    crontab -l
+#
+# 7. Check logs:
+#    tail -f /tmp/jira-digest.log
+#
+# ============================================================================
+# Cron Time Format:
+# ============================================================================
+# * * * * *
+# │ │ │ │ │
+# │ │ │ │ └─── Day of week (0-7, 0 and 7 = Sunday)
+# │ │ │ └───── Month (1-12)
+# │ │ └─────── Day of month (1-31)
+# │ └───────── Hour (0-23)
+# └─────────── Minute (0-59)
+#
+# Examples:
+# 0 9 * * 1-5  = 9:00 AM, Monday through Friday
+# 30 8 * * *   = 8:30 AM, every day
+# 0 */2 * * *  = Every 2 hours
+# 0 9 1 * *    = 9:00 AM on the 1st of every month
